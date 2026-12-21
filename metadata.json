@@ -1,0 +1,6 @@
+{
+  "name": "NusaIman 3D",
+  "description": "Semesta belajar 3D interaktif Pendidikan Agama Islam (PAI) untuk siswa Sekolah Dasar kelas 1 sampai 6 lengkap dengan dunia eksplorasi, kuis adaptif, mini-game arena 3D, dan mode guru.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
