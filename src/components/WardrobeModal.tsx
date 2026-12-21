@@ -98,7 +98,17 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
     };
     animate();
 
+    const resizeObserver = new ResizeObserver(() => {
+      const w = Math.max(1, mount.clientWidth);
+      const h = Math.max(1, mount.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+    resizeObserver.observe(mount);
+
     return () => {
+      resizeObserver.disconnect();
       cancelAnimationFrame(rafId);
       if (previewAvatarRef.current) {
         disposeObject3D(previewAvatarRef.current);
@@ -164,25 +174,25 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0e24]/85 p-3 sm:p-4">
-      <div className="w-full max-w-4xl rounded-3xl border-2 border-[#3d4687] bg-[#1f2550] text-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-        <div className="flex items-center justify-between gap-4 border-b border-[#3d4687] bg-[#14183a] px-5 sm:px-6 py-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <Shirt className="w-6 h-6 text-[#fbbf24] shrink-0" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0e24]/85 p-2 sm:p-4">
+      <div className="w-full max-w-4xl rounded-3xl border-2 border-[#3d4687] bg-[#1f2550] text-white shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] sm:max-h-[92vh]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#3d4687] bg-[#14183a] px-4 sm:px-6 py-3 sm:py-4 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <Shirt className="w-5 h-5 sm:w-6 sm:h-6 text-[#fbbf24] shrink-0" />
             <div className="min-w-0">
               <h2 className="text-base sm:text-xl font-extrabold font-display truncate">
                 {isFirstSetup ? 'Pilih & Atur Karaktermu' : 'Lemari Avatar 3D'}
               </h2>
               {isFirstSetup && (
-                <p className="text-xs font-bold text-emerald-300 truncate">
+                <p className="text-[11px] sm:text-xs font-bold text-emerald-300 truncate">
                   Atur nama, busana, dan sahabat sebelum mulai belajar
                 </p>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-1.5 rounded-xl bg-[#2a3166] border border-[#3d4687] px-3 py-1.5 text-sm font-extrabold text-[#fbbf24] font-mono-num">
-              <Coins className="w-4 h-4" />
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 rounded-xl bg-[#2a3166] border border-[#3d4687] px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#fbbf24] font-mono-num">
+              <Coins className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span>{progress.coins}</span>
             </div>
             <button
@@ -195,15 +205,15 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 flex-1 overflow-hidden">
+        <div className="flex flex-col md:grid md:grid-cols-12 flex-1 min-h-0 overflow-y-auto md:overflow-hidden">
           {/* Left 3D Preview + Name + Skin */}
-          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-[#3d4687] bg-[#14183a] p-5 flex flex-col gap-4">
+          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-[#3d4687] bg-[#14183a] p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4 shrink-0 md:shrink md:overflow-y-auto">
             <div
               ref={previewMountRef}
-              className="w-full h-52 md:h-60 rounded-2xl border-2 border-[#3d4687] bg-gradient-to-b from-[#2e7df6]/30 to-[#1f2550]"
+              className="w-full h-40 sm:h-48 md:h-60 rounded-2xl border-2 border-[#3d4687] bg-gradient-to-b from-[#2e7df6]/30 to-[#1f2550]"
             />
             <div>
-              <label className="block text-xs font-extrabold text-slate-300 mb-1.5">
+              <label className="block text-[11px] sm:text-xs font-extrabold text-slate-300 mb-1">
                 Nama Karakter
               </label>
               <div className="flex gap-2">
@@ -213,12 +223,12 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   onBlur={handleSaveName}
-                  className="flex-1 rounded-xl border-2 border-[#3d4687] bg-[#1f2550] px-3 py-2 text-sm font-bold text-white focus:border-[#fbbf24] focus:outline-none"
+                  className="flex-1 min-w-0 rounded-xl border-2 border-[#3d4687] bg-[#1f2550] px-3 py-2 text-sm font-bold text-white focus:border-[#fbbf24] focus:outline-none"
                   placeholder="Namamu..."
                 />
                 <button
                   onClick={handleSaveName}
-                  className="rounded-xl bg-[#22c55e] border-b-4 border-[#15803d] px-3.5 py-2 text-xs font-extrabold text-[#14183a] active:translate-y-[2px] cursor-pointer"
+                  className="shrink-0 rounded-xl bg-[#22c55e] border-b-4 border-[#15803d] px-3.5 py-2 text-xs font-extrabold text-[#14183a] active:translate-y-[2px] cursor-pointer"
                 >
                   Simpan
                 </button>
@@ -226,10 +236,10 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
             </div>
 
             <div>
-              <span className="block text-xs font-extrabold text-slate-300 mb-2">
+              <span className="block text-[11px] sm:text-xs font-extrabold text-slate-300 mb-1.5">
                 Warna Kulit
               </span>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 flex-wrap">
                 {SKIN_TONES.map((s) => (
                   <button
                     key={s.id}
@@ -238,7 +248,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                       audioEngine.playTone(540, 0.08);
                       onUpdateAvatar({ ...progress.avatar, skin: s.color });
                     }}
-                    className={`w-9 h-9 rounded-full border-2 transition-transform cursor-pointer ${
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-transform cursor-pointer ${
                       progress.avatar.skin === s.color
                         ? 'border-[#fbbf24] scale-110'
                         : 'border-[#3d4687] hover:scale-105'
@@ -251,8 +261,8 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
           </div>
 
           {/* Right Wardrobe Shop & Equip */}
-          <div className="md:col-span-7 flex flex-col overflow-hidden">
-            <div className="flex items-center gap-2 border-b border-[#3d4687] px-5 py-3 bg-[#14183a]/50 overflow-x-auto">
+          <div className="md:col-span-7 flex flex-col md:min-h-0 md:overflow-hidden">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:flex md:flex-wrap items-center gap-1.5 sm:gap-2 border-b border-[#3d4687] px-3.5 sm:px-5 py-2.5 sm:py-3 bg-[#14183a]/60 shrink-0">
               {(
                 [
                   ['outfit', '👕 Busana'],
@@ -264,7 +274,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                 <button
                   key={key}
                   onClick={() => setTab(key)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-colors text-center whitespace-nowrap cursor-pointer ${
                     tab === key
                       ? 'bg-[#fbbf24] text-[#14183a] border-b-4 border-[#d97706]'
                       : 'bg-[#2a3166] text-slate-200 hover:bg-[#3d4687]'
@@ -276,7 +286,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
             </div>
 
             {tab !== 'pet' ? (
-              <div className="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3.5 sm:p-5 md:flex-1 md:overflow-y-auto grid grid-cols-2 gap-2.5 sm:gap-3 content-start">
                 {items.map((item) => {
                   const owned = progress.ownedItems.includes(item.id) || item.price === 0;
                   const equipped = progress.avatar[item.category] === item.id;
@@ -300,7 +310,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                           audioEngine.playWrong();
                         }
                       }}
-                      className={`text-left rounded-2xl border-2 border-b-4 p-4 transition-transform flex flex-col justify-between gap-2.5 active:translate-y-[2px] cursor-pointer ${
+                      className={`text-left rounded-2xl border-2 border-b-4 p-3 sm:p-4 transition-transform flex flex-col justify-between gap-2 sm:gap-2.5 active:translate-y-[2px] cursor-pointer ${
                         equipped
                           ? 'border-[#22c55e] bg-[#14532d]/45'
                           : 'border-[#3d4687] bg-[#2a3166] hover:border-[#fbbf24]'
@@ -333,13 +343,13 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="font-extrabold text-sm text-white">{item.name}</div>
+                      <div className="font-extrabold text-xs sm:text-sm text-white leading-snug">{item.name}</div>
                     </button>
                   );
                 })}
               </div>
             ) : (
-              <div className="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3.5 sm:p-5 md:flex-1 md:overflow-y-auto grid grid-cols-2 gap-2.5 sm:gap-3 content-start">
                 {PETS_CATALOG.map((pet) => {
                   const owned = progress.ownedPets.includes(pet.id) || pet.price === 0;
                   const equipped = progress.activePet === pet.id;
@@ -360,7 +370,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                           audioEngine.playWrong();
                         }
                       }}
-                      className={`text-left rounded-2xl border-2 border-b-4 p-4 transition-transform flex flex-col justify-between gap-2.5 active:translate-y-[2px] cursor-pointer ${
+                      className={`text-left rounded-2xl border-2 border-b-4 p-3 sm:p-4 transition-transform flex flex-col justify-between gap-2 sm:gap-2.5 active:translate-y-[2px] cursor-pointer ${
                         equipped
                           ? 'border-[#22c55e] bg-[#14532d]/45'
                           : 'border-[#3d4687] bg-[#2a3166] hover:border-[#fbbf24]'
@@ -385,7 +395,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                         )}
                       </div>
                       <div>
-                        <div className="font-extrabold text-sm text-white">{pet.name}</div>
+                        <div className="font-extrabold text-xs sm:text-sm text-white leading-snug">{pet.name}</div>
                         <div className="text-[11px] font-bold text-sky-300 mt-0.5">
                           {pet.worldHint}
                         </div>
@@ -399,14 +409,14 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
         </div>
 
         {isFirstSetup && (
-          <div className="border-t border-[#3d4687] bg-[#14183a] px-5 py-3.5 flex items-center justify-between gap-3">
+          <div className="border-t border-[#3d4687] bg-[#14183a] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 shrink-0">
             <span className="text-xs font-bold text-slate-300 hidden sm:inline">
               Karakter bisa diubah lagi kapan saja dari menu profil.
             </span>
             <button
               type="button"
               onClick={handleFinishSetup}
-              className="w-full sm:w-auto sm:ml-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-[#22c55e] border-b-4 border-[#15803d] px-6 py-3 text-sm font-extrabold text-[#14183a] hover:brightness-105 active:translate-y-[2px] cursor-pointer"
+              className="w-full sm:w-auto sm:ml-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-[#22c55e] border-b-4 border-[#15803d] px-6 py-2.5 sm:py-3 text-sm font-extrabold text-[#14183a] hover:brightness-105 active:translate-y-[2px] cursor-pointer"
             >
               <Check className="w-4 h-4" />
               <span>Simpan &amp; Lanjut</span>

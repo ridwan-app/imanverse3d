@@ -12,6 +12,33 @@ import {
   ZoneId,
 } from '../types/pai';
 import { auth, authFetch, getStudentSessionToken } from '../lib/firebase';
+import { isSupabaseEnabled } from '../lib/supabaseClient';
+import {
+  sbCreateClassroom,
+  sbDeleteAdminTeacher,
+  sbDeleteClassroom,
+  sbDeleteClassroomStudent,
+  sbFetchAdminStatus,
+  sbFetchAdminTeachers,
+  sbFetchClassroom,
+  sbFetchClassroomStudents,
+  sbFetchCloudProgress,
+  sbFetchCurrentSession,
+  sbFetchMyClassrooms,
+  sbLogoutSession,
+  sbSaveAdminTeachers,
+  sbSaveClassroomStudents,
+  sbSaveCloudProgress,
+  sbSetupAdmin,
+  sbStudentLogin,
+  sbTeacherLogin,
+  sbToggleAdminTeacher,
+  sbUnifiedLogin,
+  sbUpdateAdminPassword,
+  sbUpdateClassroom,
+  sbUpsertClassroomMember,
+  SupabaseRealtimeRoom,
+} from '../lib/supabaseBackend';
 
 export interface CreateClassroomPayload {
   code?: string;
@@ -123,6 +150,7 @@ export async function fetchAdminStatusApi(): Promise<{
   needsSetup?: boolean;
   error?: string;
 }> {
+  if (isSupabaseEnabled) return sbFetchAdminStatus();
   const res = await fetch('/api/admin/status');
   return res.json();
 }
@@ -132,6 +160,7 @@ export async function setupAdminApi(payload: {
   displayName: string;
   password: string;
 }): Promise<AdminAuthResponse> {
+  if (isSupabaseEnabled) return sbSetupAdmin(payload);
   const res = await fetch('/api/admin/setup', {
     method: 'POST',
     credentials: 'same-origin',
@@ -145,6 +174,12 @@ export async function adminLoginApi(payload: {
   username: string;
   password: string;
 }): Promise<AdminAuthResponse> {
+  if (isSupabaseEnabled) {
+    const res = await sbUnifiedLogin(payload);
+    if (!res.ok) return { ok: false, error: res.error };
+    if (res.role !== 'admin') return { ok: false, error: 'Akun ini bukan akun Admin.' };
+    return { ok: true, token: res.token, admin: res.admin };
+  }
   const res = await fetch('/api/admin/login', {
     method: 'POST',
     credentials: 'same-origin',
@@ -175,6 +210,7 @@ export async function unifiedLoginApi(payload: {
   password: string;
   code?: string;
 }): Promise<UnifiedLoginResponse> {
+  if (isSupabaseEnabled) return sbUnifiedLogin(payload);
   const res = await fetch('/api/auth/login', {
     method: 'POST',
     credentials: 'same-origin',
@@ -185,6 +221,7 @@ export async function unifiedLoginApi(payload: {
 }
 
 export async function fetchCurrentSessionApi(): Promise<UnifiedLoginResponse> {
+  if (isSupabaseEnabled) return sbFetchCurrentSession();
   const res = await fetch('/api/auth/session', {
     method: 'GET',
     credentials: 'same-origin',
@@ -194,6 +231,7 @@ export async function fetchCurrentSessionApi(): Promise<UnifiedLoginResponse> {
 }
 
 export async function logoutSessionApi(): Promise<{ ok: boolean }> {
+  if (isSupabaseEnabled) return sbLogoutSession();
   const res = await fetch('/api/auth/logout', {
     method: 'POST',
     credentials: 'same-origin',
@@ -207,6 +245,7 @@ export async function updateAdminPasswordApi(payload: {
   displayName?: string;
   newPassword?: string;
 }): Promise<AdminAuthResponse> {
+  if (isSupabaseEnabled) return sbUpdateAdminPassword(payload);
   return safeAuthJson<AdminAuthResponse>('/api/admin/password', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -218,6 +257,7 @@ export async function fetchAdminTeachersApi(): Promise<{
   teachers?: TeacherAccountItem[];
   error?: string;
 }> {
+  if (isSupabaseEnabled) return sbFetchAdminTeachers();
   return safeAuthJson('/api/admin/teachers');
 }
 
@@ -234,6 +274,7 @@ export async function saveAdminTeachersApi(
   teachers?: TeacherAccountItem[];
   error?: string;
 }> {
+  if (isSupabaseEnabled) return sbSaveAdminTeachers(teachers);
   return safeAuthJson('/api/admin/teachers', {
     method: 'POST',
     body: JSON.stringify({ teachers }),
@@ -244,6 +285,7 @@ export async function toggleAdminTeacherStatusApi(
   teacherId: number,
   isActive: boolean,
 ): Promise<{ ok: boolean; teachers?: TeacherAccountItem[]; error?: string }> {
+  if (isSupabaseEnabled) return sbToggleAdminTeacher(teacherId, isActive);
   return safeAuthJson(`/api/admin/teachers/${teacherId}`, {
     method: 'PATCH',
     body: JSON.stringify({ isActive }),
@@ -254,6 +296,7 @@ export async function deleteAdminTeacherApi(teacherId: number): Promise<{
   ok: boolean;
   error?: string;
 }> {
+  if (isSupabaseEnabled) return sbDeleteAdminTeacher(teacherId);
   return safeAuthJson(`/api/admin/teachers/${teacherId}`, {
     method: 'DELETE',
   });
@@ -263,6 +306,7 @@ export async function teacherLoginApi(payload: {
   username: string;
   password: string;
 }): Promise<TeacherLoginResponse> {
+  if (isSupabaseEnabled) return sbTeacherLogin(payload);
   const res = await fetch('/api/teacher-auth/login', {
     method: 'POST',
     credentials: 'same-origin',
@@ -277,6 +321,7 @@ export async function studentLoginApi(payload: {
   username: string;
   password: string;
 }): Promise<StudentLoginResponse> {
+  if (isSupabaseEnabled) return sbStudentLogin(payload);
   const res = await fetch('/api/student-auth/login', {
     method: 'POST',
     credentials: 'same-origin',
@@ -291,6 +336,7 @@ export async function fetchClassroomStudentsApi(code: string): Promise<{
   accounts?: ClassroomStudentAccountItem[];
   error?: string;
 }> {
+  if (isSupabaseEnabled) return sbFetchClassroomStudents(code);
   const clean = code.trim().toUpperCase();
   return safeAuthJson<{
     ok: boolean;
@@ -312,6 +358,7 @@ export async function saveClassroomStudentsApi(
   accounts?: ClassroomStudentAccountItem[];
   error?: string;
 }> {
+  if (isSupabaseEnabled) return sbSaveClassroomStudents(code, students);
   const clean = code.trim().toUpperCase();
   return safeAuthJson<{
     ok: boolean;
@@ -333,6 +380,7 @@ export async function deleteClassroomStudentApi(
   code: string,
   accountId: number,
 ): Promise<{ ok: boolean; error?: string }> {
+  if (isSupabaseEnabled) return sbDeleteClassroomStudent(code, accountId);
   const clean = code.trim().toUpperCase();
   return safeAuthJson<{ ok: boolean; error?: string }>(
     `/api/classrooms/${encodeURIComponent(clean)}/students/${accountId}`,
@@ -341,12 +389,14 @@ export async function deleteClassroomStudentApi(
 }
 
 export async function fetchCloudProgressApi(): Promise<CloudProgressResponse> {
+  if (isSupabaseEnabled) return sbFetchCloudProgress();
   return safeAuthJson<CloudProgressResponse>('/api/progress');
 }
 
 export async function saveCloudProgressApi(
   payload: CloudProgressPayload,
 ): Promise<{ ok: boolean; error?: string }> {
+  if (isSupabaseEnabled) return sbSaveCloudProgress(payload);
   return safeAuthJson<{ ok: boolean; error?: string }>('/api/progress', {
     method: 'PUT',
     body: JSON.stringify(payload),
@@ -358,6 +408,7 @@ export async function fetchMyClassroomsApi(): Promise<{
   classrooms?: ClassroomSession[];
   error?: string;
 }> {
+  if (isSupabaseEnabled) return sbFetchMyClassrooms();
   return safeAuthJson<{
     ok: boolean;
     classrooms?: ClassroomSession[];
@@ -372,6 +423,7 @@ export async function fetchMyClassroomsApi(): Promise<{
 export async function createClassroomApi(
   payload: CreateClassroomPayload,
 ): Promise<{ ok: boolean; classroom?: ClassroomSession; error?: string }> {
+  if (isSupabaseEnabled) return sbCreateClassroom(payload);
   return safeAuthJson<{
     ok: boolean;
     classroom?: ClassroomSession;
@@ -397,6 +449,7 @@ export async function updateClassroomApi(
   classroom?: ClassroomSession;
   error?: string;
 }> {
+  if (isSupabaseEnabled) return sbUpdateClassroom(currentCode, payload);
   const clean = currentCode.trim().toUpperCase();
   return safeAuthJson<{
     ok: boolean;
@@ -417,6 +470,7 @@ export async function updateClassroomApi(
 export async function deleteClassroomApi(
   code: string,
 ): Promise<{ ok: boolean; deletedCode?: string; error?: string }> {
+  if (isSupabaseEnabled) return sbDeleteClassroom(code);
   const clean = code.trim().toUpperCase();
   return safeAuthJson<{ ok: boolean; deletedCode?: string; error?: string }>(
     `/api/classrooms/${encodeURIComponent(clean)}`,
@@ -429,6 +483,7 @@ export async function deleteClassroomApi(
 export async function fetchClassroomApi(
   code: string,
 ): Promise<{ ok: boolean; classroom?: ClassroomSession; error?: string }> {
+  if (isSupabaseEnabled) return sbFetchClassroom(code);
   const clean = code.trim().toUpperCase();
   return safeAuthJson<{
     ok: boolean;
@@ -480,6 +535,9 @@ export async function joinClassroomApi(
   code: string,
   progress: PlayerProgress,
 ): Promise<{ ok: boolean; classroom?: ClassroomSession; error?: string }> {
+  if (isSupabaseEnabled) {
+    return sbUpsertClassroomMember(code, buildStudentRosterPayload(progress));
+  }
   const clean = code.trim().toUpperCase();
   return safeAuthJson<{
     ok: boolean;
@@ -495,6 +553,9 @@ export async function syncClassroomProgressApi(
   code: string,
   progress: PlayerProgress,
 ): Promise<{ ok: boolean; classroom?: ClassroomSession; error?: string }> {
+  if (isSupabaseEnabled) {
+    return sbUpsertClassroomMember(code, buildStudentRosterPayload(progress));
+  }
   const clean = code.trim().toUpperCase();
   return safeAuthJson<{
     ok: boolean;
@@ -523,6 +584,9 @@ export interface RoomJoinOptions {
 
 class MultiplayerClient {
   private ws: WebSocket | null = null;
+  private sbRoom: SupabaseRealtimeRoom | null = isSupabaseEnabled
+    ? new SupabaseRealtimeRoom()
+    : null;
   private reconnectTimer: number | null = null;
   private lastMoveSent = 0;
   private activeJoin: RoomJoinOptions | null = null;
@@ -537,12 +601,20 @@ class MultiplayerClient {
     onClassroomUpdate?: (c: ClassroomSession) => void;
     onConnectionChange?: (ok: boolean) => void;
   }) {
+    if (this.sbRoom) {
+      this.sbRoom.subscribe(handlers);
+      return;
+    }
     this.peersListener = handlers.onPeersChange;
     this.classroomListener = handlers.onClassroomUpdate || null;
     this.connectedListener = handlers.onConnectionChange || null;
   }
 
   public connect(options: RoomJoinOptions) {
+    if (this.sbRoom) {
+      this.sbRoom.connect(options);
+      return;
+    }
     this.activeJoin = options;
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ type: 'player:join', ...options }));
@@ -646,6 +718,10 @@ class MultiplayerClient {
     level: number;
     name: string;
   }) {
+    if (this.sbRoom) {
+      this.sbRoom.sendMove(payload);
+      return;
+    }
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     const now = performance.now();
     if (now - this.lastMoveSent < 80) return;
@@ -654,11 +730,19 @@ class MultiplayerClient {
   }
 
   public sendEmote(emoteId: EmoteId, text: string) {
+    if (this.sbRoom) {
+      this.sbRoom.sendEmote(emoteId, text);
+      return;
+    }
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     this.ws.send(JSON.stringify({ type: 'player:emote', emoteId, text }));
   }
 
   public disconnect() {
+    if (this.sbRoom) {
+      this.sbRoom.disconnect();
+      return;
+    }
     this.activeJoin = null;
     if (this.reconnectTimer !== null) {
       clearTimeout(this.reconnectTimer);
